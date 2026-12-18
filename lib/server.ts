@@ -5,6 +5,8 @@ export type StarEnv = {
   DB?: D1Database;
   // BUCKET больше не требуется
   ADMIN_TOKEN?: string;
+  ADMIN_KEY_SHA256?: string;
+  CATALOG_KEY_SHA256?: string;
   CRM_WEBHOOK_URL?: string;
   CRM_WEBHOOK_TOKEN?: string;
   USD_RUB_RATE?: string;
@@ -40,13 +42,21 @@ export function sameOrigin(request: Request) {
   return !origin || origin === new URL(request.url).origin;
 }
 
-export async function authorize(request: Request, env: StarEnv) {
-  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 32) return false;
-  const token = request.headers.get("authorization")?.replace(/^Bearer /, "") || "";
-  const digest = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  const [a, b] = await Promise.all([digest(token), digest(env.ADMIN_TOKEN)]);
+// The fingerprints are for high-entropy random access keys, never human passwords.
+async function fingerprint(key: string) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, "0")).join("");
+}
+
+export async function authorize(request: Request, env: StarEnv, role: "owner" | "editor" = "owner") {
+  const token = request.headers.get("authorization")?.match(/^Bearer (\S{32,256})$/)?.[1];
+  if (!token) return false;
+  const expected = role === "editor" ? env.CATALOG_KEY_SHA256 :
+    env.ADMIN_KEY_SHA256 ?? (env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 32 ? await fingerprint(env.ADMIN_TOKEN) : "");
+  if (!expected || expected.length !== 64) return false;
+  const value = await fingerprint(token);
   let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  for (let i = 0; i < value.length; i++) diff |= value.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
 }
 
@@ -163,7 +173,7 @@ export async function adminLeads(request: Request, env: StarEnv) {
   const { results } = await env.DB.prepare("SELECT * FROM leads WHERE created_at < ? ORDER BY created_at DESC LIMIT 100").bind(before).all<LeadRow>();
   
   return json({
-    leads: results.map(({ attachment_data, request_key, ...lead }) => ({ ...lead, hasAttachment: !!attachment_data })),
+    leads: results.map(({ attachment_data, request_key, attachment_key, ...lead }) => { void request_key; void attachment_key; return { ...lead, hasAttachment: !!attachment_data }; }),
     nextBefore: results.length === 100 ? results[99].created_at : null
   });
 }

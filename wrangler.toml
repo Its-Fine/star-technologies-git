@@ -2,4 +2,5 @@ name = "star-technologies-git"
 compatibility_date = "2026-05-15"
 
 [vars]
-ADMIN_TOKEN = "St@r2026!Secure#Admin#PasswordXX"
+ADMIN_KEY_SHA256 = "ade50b555d5a4404c97bd7dcc20977930ded00f02ca59341d4ba637d14fc649e"
+CATALOG_KEY_SHA256 = "e5a5eb01d812bdd6cea45cf333363f731a67f0e4b35313cf375cba54a6895aac"
