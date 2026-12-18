@@ -101,7 +101,7 @@ export async function forwardLead(env: StarEnv, lead: LeadRow) {
 
 export async function createLead(request: Request, env: StarEnv) {
   if (!sameOrigin(request)) return json({ error: "Недопустимый источник запроса." }, 403);
-  if (!env.DB) return json({ error: "Приём заявок ещё не настроен. Попробуйте позже." }, 503);
+  if (!env.DB) return json({ error: "Сейчас не удаётся принять заявку. Попробуйте позже." }, 503);
 
   let requestKey: string | undefined;
   try {
