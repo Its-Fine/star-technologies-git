@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate",
     "check": "node scripts/check.mjs",
     "typecheck": "tsc --noEmit",
+    "build:spaceweb": "node spaceweb/build.mjs",
     "preview:export": "node scripts/build-preview.mjs"
   },
   "dependencies": {

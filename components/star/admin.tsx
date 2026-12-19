@@ -5,6 +5,10 @@ import { EquipmentManager } from "./equipment-manager";
 import "./equipment.css";
 
 export default function Admin() {
+  return <AdminPanel spaceweb={false} />;
+}
+
+export function AdminPanel({ spaceweb }: { spaceweb: boolean }) {
   const [session, setSession] = useState<{ key: string; inventory: Inventory } | null>(null);
   const [panel, setPanel] = useState<"catalog" | "owner">("catalog");
   const [busy, setBusy] = useState(false);
@@ -15,7 +19,12 @@ export default function Admin() {
       const response = await fetch(path, {
         ...options,
         cache: "no-store",
-        headers: { ...options.headers, Authorization: "Bearer " + key },
+        redirect: "error",
+        method: spaceweb && options.method === "PUT" ? "POST" : options.method,
+        headers: {
+          ...options.headers,
+          ...(spaceweb ? { "X-Star-Key": key } : { Authorization: "Bearer " + key }),
+        },
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -26,6 +35,10 @@ export default function Admin() {
   }
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (spaceweb && !window.isSecureContext) {
+      setError("Откройте панель по защищённому адресу https://");
+      return;
+    }
     const key = String(new FormData(event.currentTarget).get("access")).trim();
     setBusy(true);
     setError("");

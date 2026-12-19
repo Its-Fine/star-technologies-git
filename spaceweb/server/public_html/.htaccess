@@ -1,0 +1,5 @@
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^(site\.(js|css)|favicon\.svg|images/.*)$ - [L]
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L,QSA]
